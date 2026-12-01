@@ -1,0 +1,1369 @@
+{
+  "info": {
+    "_postman_id": "06c510c9-4846-4e04-b270-6fd328dec0bb",
+    "name": "API Salud Pública (Laravel)",
+    "description": "Colección para probar la API de gestión de datos médicos.\n\n1. Arranca la API: `php artisan migrate:fresh --seed` y `php artisan serve`.\n2. Selecciona el entorno **API Salud - Local** (base_url = http://127.0.0.1:8000/api).\n3. Ejecuta la colección completa en orden (Run collection): los logins guardan los tokens en variables.\n\nUsuarios de prueba (contraseña `password`): medico@salud.test, paciente1@salud.test, paciente2@salud.test.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Públicos (registro y login)",
+      "item": [
+        {
+          "name": "Registro de paciente nuevo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Devuelve token\", () => pm.expect(j.data.token).to.be.a('string').and.have.length(60));",
+                  "pm.test(\"Rol paciente\", () => pm.expect(j.data.user.role).to.eql('paciente'));",
+                  "pm.collectionVariables.set('token_registro', j.data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "description": "Registro público. Crea un paciente y devuelve su token. El email lleva {{$timestamp}} para poder repetirlo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pedro\",\n  \"apellidos\": \"Gil Navarro\",\n  \"email\": \"pedro.{{$timestamp}}@salud.test\",\n  \"password\": \"Secreta123\",\n  \"password_confirmation\": \"Secreta123\",\n  \"telefono\": \"644000111\",\n  \"fecha_nacimiento\": \"1995-05-10\",\n  \"peso\": 75,\n  \"altura\": 180,\n  \"alergias\": [\n    \"Ibuprofeno\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registro con datos inválidos (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 422\", () => pm.response.to.have.status(422));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = false\", () => pm.expect(j.success).to.eql(false));",
+                  "pm.test(\"Errores de validación en data\", () => { pm.expect(j.data).to.have.property('email'); pm.expect(j.data).to.have.property('password'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "description": "Email ya usado y contraseñas que no coinciden: errores de validación.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Repetido\",\n  \"email\": \"paciente1@salud.test\",\n  \"password\": \"12345678\",\n  \"password_confirmation\": \"otra\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login paciente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Token recibido\", () => pm.expect(j.data.token).to.be.a('string'));",
+                  "pm.collectionVariables.set('token_paciente', j.data.token);",
+                  "pm.collectionVariables.set('paciente_id', j.data.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Login de Juan (paciente del seeder). Guarda token_paciente y paciente_id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"paciente1@salud.test\",\n  \"password\": \"password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login médico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Rol médico\", () => pm.expect(j.data.user.role).to.eql('medico'));",
+                  "pm.collectionVariables.set('token_medico', j.data.token);",
+                  "pm.collectionVariables.set('medico_id', j.data.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Login de la Dra. Laura Gómez (médico del seeder). Guarda token_medico.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"medico@salud.test\",\n  \"password\": \"password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login con credenciales incorrectas (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 401\", () => pm.response.to.have.status(401));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = false\", () => pm.expect(j.success).to.eql(false));",
+                  "pm.test(\"Mensaje de credenciales\", () => pm.expect(j.message).to.eql('Credenciales incorrectas'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Contraseña errónea: 401 y no se genera token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"paciente1@salud.test\",\n  \"password\": \"mala\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Paciente (requiere token)",
+      "item": [
+        {
+          "name": "Mis datos médicos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Incluye biometría e historial\", () => { pm.expect(j.data.biometria).to.have.property('peso'); pm.expect(j.data.historial).to.be.an('array').that.is.not.empty; });",
+                  "pm.test(\"Es el paciente del token\", () => pm.expect(j.data.paciente.id).to.eql(Number(pm.collectionVariables.get('paciente_id'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_paciente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/paciente/datos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "paciente",
+                "datos"
+              ]
+            },
+            "description": "Ficha propia: datos básicos, biometría (peso, altura, IMC, alergias) e historial."
+          },
+          "response": []
+        },
+        {
+          "name": "Mi historial médico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Entradas con diagnóstico y médico\", () => { pm.expect(j.data.total).to.be.above(0); pm.expect(j.data.entradas[0]).to.have.property('diagnostico'); pm.expect(j.data.entradas[0].medico).to.have.property('name'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_paciente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/paciente/historial",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "paciente",
+                "historial"
+              ]
+            },
+            "description": "Solo las entradas del historial del paciente, con el médico que las registró."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar peso y altura",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Valores actualizados\", () => { pm.expect(j.data.peso).to.eql(80.2); pm.expect(j.data.altura).to.eql(178); pm.expect(j.data.imc).to.be.a('number'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_paciente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/paciente/biometria",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "paciente",
+                "biometria"
+              ]
+            },
+            "description": "Actualiza peso (kg) y altura (cm). Devuelve el IMC recalculado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"peso\": 80.2,\n  \"altura\": 178\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar solo el peso (token en cabecera X-API-TOKEN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Peso actualizado\", () => pm.expect(j.data.peso).to.eql(79.5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-API-TOKEN",
+                "value": "{{token_paciente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/paciente/biometria",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "paciente",
+                "biometria"
+              ]
+            },
+            "description": "Mismo endpoint enviando el token en la cabecera X-API-TOKEN en vez de Authorization.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"peso\": 79.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mi historial (token como parámetro api_token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Historial recibido\", () => pm.expect(j.data.entradas).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/paciente/historial?api_token={{token_paciente}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "paciente",
+                "historial"
+              ],
+              "query": [
+                {
+                  "key": "api_token",
+                  "value": "{{token_paciente}}"
+                }
+              ]
+            },
+            "description": "El middleware también acepta el token como parámetro ?api_token=."
+          },
+          "response": []
+        },
+        {
+          "name": "Biometría inválida (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 422\", () => pm.response.to.have.status(422));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = false\", () => pm.expect(j.success).to.eql(false));",
+                  "pm.test(\"Errores de peso y altura\", () => { pm.expect(j.data).to.have.property('peso'); pm.expect(j.data).to.have.property('altura'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_paciente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/paciente/biometria",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "paciente",
+                "biometria"
+              ]
+            },
+            "description": "Peso fuera de rango y altura no numérica.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"peso\": 900,\n  \"altura\": \"mucha\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sin token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 401\", () => pm.response.to.have.status(401));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = false\", () => pm.expect(j.success).to.eql(false));",
+                  "pm.test(\"Mensaje falta token\", () => pm.expect(j.message).to.include('falta el token'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/paciente/datos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "paciente",
+                "datos"
+              ]
+            },
+            "description": "Ruta privada sin token: el middleware responde 401 en JSON."
+          },
+          "response": []
+        },
+        {
+          "name": "Token inválido (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 401\", () => pm.response.to.have.status(401));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = false\", () => pm.expect(j.success).to.eql(false));",
+                  "pm.test(\"Mensaje token inválido\", () => pm.expect(j.message).to.include('inválido'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer token-falso-123"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/paciente/datos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "paciente",
+                "datos"
+              ]
+            },
+            "description": "Token que no existe en la tabla api_tokens."
+          },
+          "response": []
+        },
+        {
+          "name": "Usuario autenticado (/me) con el token del registro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Es Pedro\", () => pm.expect(j.data.name).to.eql('Pedro'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_registro}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "Comprueba que el token devuelto en el registro también funciona."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Médico (token + rol médico)",
+      "item": [
+        {
+          "name": "Listar pacientes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Al menos 2 pacientes\", () => pm.expect(j.data.total).to.be.at.least(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_medico}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/medico/pacientes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "medico",
+                "pacientes"
+              ]
+            },
+            "description": "Listado de pacientes con el número de entradas de historial."
+          },
+          "response": []
+        },
+        {
+          "name": "Ficha e historial completo de un paciente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Ficha con alergias\", () => pm.expect(j.data.paciente.alergias).to.be.an('array'));",
+                  "pm.test(\"Historial completo\", () => pm.expect(j.data.historial.length).to.be.at.least(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_medico}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/medico/pacientes/{{paciente_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "medico",
+                "pacientes",
+                "{{paciente_id}}"
+              ]
+            },
+            "description": "Datos personales, biometría, alergias e historial completo del paciente."
+          },
+          "response": []
+        },
+        {
+          "name": "Añadir entrada al historial",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Entrada creada para el paciente\", () => { pm.expect(j.data.paciente_id).to.eql(Number(pm.collectionVariables.get('paciente_id'))); pm.expect(j.data.medico.name).to.eql('Laura'); });",
+                  "pm.collectionVariables.set('entrada_id', j.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_medico}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/medico/pacientes/{{paciente_id}}/historial",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "medico",
+                "pacientes",
+                "{{paciente_id}}",
+                "historial"
+              ]
+            },
+            "description": "Nueva entrada. El médico se toma del token; si no se envía fecha se usa la de hoy.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Tos persistente\",\n  \"diagnostico\": \"Bronquitis aguda\",\n  \"tratamiento\": \"Acetilcisteína 600 mg cada 24 h 7 días. Hidratación.\",\n  \"observaciones\": \"Volver si aparece fiebre.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Añadir entrada inválida (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 422\", () => pm.response.to.have.status(422));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = false\", () => pm.expect(j.success).to.eql(false));",
+                  "pm.test(\"Errores de validación\", () => { pm.expect(j.data).to.have.property('diagnostico'); pm.expect(j.data).to.have.property('fecha'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_medico}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/medico/pacientes/{{paciente_id}}/historial",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "medico",
+                "pacientes",
+                "{{paciente_id}}",
+                "historial"
+              ]
+            },
+            "description": "Falta diagnóstico y tratamiento; fecha futura.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha\": \"2099-01-01\",\n  \"motivo\": \"Prueba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Modificar alergias del paciente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Alergias guardadas\", () => pm.expect(j.data.alergias).to.eql(['Penicilina','Látex','Marisco']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_medico}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/medico/pacientes/{{paciente_id}}/alergias",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "medico",
+                "pacientes",
+                "{{paciente_id}}",
+                "alergias"
+              ]
+            },
+            "description": "Sustituye la lista de alergias del paciente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"alergias\": [\n    \"Penicilina\",\n    \"Látex\",\n    \"Marisco\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Paciente inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 404\", () => pm.response.to.have.status(404));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = false\", () => pm.expect(j.success).to.eql(false));",
+                  "pm.test(\"Mensaje\", () => pm.expect(j.message).to.eql('Paciente no encontrado'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_medico}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/medico/pacientes/9999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "medico",
+                "pacientes",
+                "9999"
+              ]
+            },
+            "description": "Id que no existe (o que no es paciente)."
+          },
+          "response": []
+        },
+        {
+          "name": "Un paciente intenta entrar en gestión médica (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 403\", () => pm.response.to.have.status(403));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = false\", () => pm.expect(j.success).to.eql(false));",
+                  "pm.test(\"Indica el rol actual\", () => pm.expect(j.data.rol_actual).to.eql('paciente'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_paciente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/medico/pacientes/{{paciente_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "medico",
+                "pacientes",
+                "{{paciente_id}}"
+              ]
+            },
+            "description": "Token válido pero rol paciente: el middleware de rol responde 403."
+          },
+          "response": []
+        },
+        {
+          "name": "Un paciente intenta modificar alergias (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 403\", () => pm.response.to.have.status(403));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = false\", () => pm.expect(j.success).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_paciente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/medico/pacientes/{{paciente_id}}/alergias",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "medico",
+                "pacientes",
+                "{{paciente_id}}",
+                "alergias"
+              ]
+            },
+            "description": "Un paciente no puede cambiar sus alergias: solo el médico.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"alergias\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "El paciente ve la nueva entrada y las alergias",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Nueva entrada visible\", () => pm.expect(j.data.historial.map(e => e.id)).to.include(Number(pm.collectionVariables.get('entrada_id'))));",
+                  "pm.test(\"Alergias nuevas\", () => pm.expect(j.data.biometria.alergias).to.include('Látex'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_paciente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/paciente/datos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "paciente",
+                "datos"
+              ]
+            },
+            "description": "Comprueba desde el paciente los cambios hechos por el médico."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Errores y logout",
+      "item": [
+        {
+          "name": "Ruta inexistente (404 JSON)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 404\", () => pm.response.to.have.status(404));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = false\", () => pm.expect(j.success).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_paciente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/no-existe",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "no-existe"
+              ]
+            },
+            "description": "Las rutas desconocidas de /api también responden con la estructura unificada."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout (revocar token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = true\", () => pm.expect(j.success).to.eql(true));",
+                  "pm.test(\"Mensaje\", () => pm.expect(j.message).to.include('revocado'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_paciente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "description": "Borra el token usado en la petición."
+          },
+          "response": []
+        },
+        {
+          "name": "Token revocado (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 401\", () => pm.response.to.have.status(401));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"success = false\", () => pm.expect(j.success).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_paciente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/paciente/datos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "paciente",
+                "datos"
+              ]
+            },
+            "description": "Tras el logout el mismo token ya no sirve."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Test común a TODAS las peticiones: estructura JSON unificada",
+          "pm.test(\"Estructura unificada {success, message, data}\", () => {",
+          "    const j = pm.response.json();",
+          "    pm.expect(j).to.have.all.keys('success', 'message', 'data');",
+          "    pm.expect(j.success).to.be.a('boolean');",
+          "    pm.expect(j.message).to.be.a('string');",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000/api"
+    },
+    {
+      "key": "token_paciente",
+      "value": ""
+    },
+    {
+      "key": "token_medico",
+      "value": ""
+    },
+    {
+      "key": "token_registro",
+      "value": ""
+    },
+    {
+      "key": "paciente_id",
+      "value": ""
+    },
+    {
+      "key": "medico_id",
+      "value": ""
+    },
+    {
+      "key": "entrada_id",
+      "value": ""
+    }
+  ]
+}

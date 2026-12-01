@@ -1,0 +1,216 @@
+﻿npm warn deprecated har-validator@5.1.5: this library is no longer supported
+npm warn deprecated uuid@3.4.0: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+npm warn deprecated uuid@8.3.2: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+npm warn deprecated @faker-js/faker@5.5.3: Please update to a newer version.
+(node:18736) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+newman
+
+API Salud P├║blica (Laravel)
+
+Folder 1. P├║blicos (registro y login)
+Sub-folder Registro de paciente nuevo
+  POST http://127.0.0.1:8091/api/register [201 Created, 704B, 622ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 201
+  Pass  success = true
+  Pass  Devuelve token
+  Pass  Rol paciente
+
+Sub-folder Registro con datos inv├ílidos (422)
+  POST http://127.0.0.1:8091/api/register [422 Unprocessable Content, 421B, 17ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 422
+  Pass  success = false
+  Pass  Errores de validaci├│n en data
+
+Sub-folder Login paciente
+  POST http://127.0.0.1:8091/api/login [200 OK, 770B, 208ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 200
+  Pass  success = true
+  Pass  Token recibido
+
+Sub-folder Login m├®dico
+  POST http://127.0.0.1:8091/api/login [200 OK, 767B, 204ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 200
+  Pass  success = true
+  Pass  Rol m├®dico
+
+Sub-folder Login con credenciales incorrectas (401)
+  POST http://127.0.0.1:8091/api/login [401 Unauthorized, 297B, 202ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 401
+  Pass  success = false
+  Pass  Mensaje de credenciales
+
+Folder 2. Paciente (requiere token)
+Sub-folder Mis datos m├®dicos
+  GET http://127.0.0.1:8091/api/paciente/datos [200 OK, 1.98kB, 32ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 200
+  Pass  success = true
+  Pass  Incluye biometr├¡a e historial
+  Pass  Es el paciente del token
+
+Sub-folder Mi historial m├®dico
+  GET http://127.0.0.1:8091/api/paciente/historial [200 OK, 1.73kB, 18ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 200
+  Pass  success = true
+  Pass  Entradas con diagn├│stico y m├®dico
+
+Sub-folder Actualizar peso y altura
+  PATCH http://127.0.0.1:8091/api/paciente/biometria [200 OK, 331B, 21ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 200
+  Pass  success = true
+  Pass  Valores actualizados
+
+Sub-folder Actualizar solo el peso (token en cabecera X-API-TOKEN)
+  PATCH http://127.0.0.1:8091/api/paciente/biometria [200 OK, 331B, 19ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 200
+  Pass  success = true
+  Pass  Peso actualizado
+
+Sub-folder Mi historial (token como par├ímetro api_token)
+  GET http://127.0.0.1:8091/api/paciente/historial?api_token=VGgmPt8VQl2KCTDX61kMCSwYnVkDL5zaonr785yuZQjhdzMfDQ9mZG9teSh8 [200 OK, 1.73kB, 18ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 200
+  Pass  success = true
+  Pass  Historial recibido
+
+Sub-folder Biometr├¡a inv├ílida (422)
+  PATCH http://127.0.0.1:8091/api/paciente/biometria [422 Unprocessable Content, 465B, 20ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 422
+  Pass  success = false
+  Pass  Errores de peso y altura
+
+Sub-folder Sin token (401)
+  GET http://127.0.0.1:8091/api/paciente/datos [401 Unauthorized, 313B, 54ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 401
+  Pass  success = false
+  Pass  Mensaje falta token
+
+Sub-folder Token inv├ílido (401)
+  GET http://127.0.0.1:8091/api/paciente/datos [401 Unauthorized, 319B, 20ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 401
+  Pass  success = false
+  Pass  Mensaje token inv├ílido
+
+Sub-folder Usuario autenticado (/me) con el token del registro
+  GET http://127.0.0.1:8091/api/me [200 OK, 640B, 28ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 200
+  Pass  success = true
+  Pass  Es Pedro
+
+Folder 3. M├®dico (token + rol m├®dico)
+Sub-folder Listar pacientes
+  GET http://127.0.0.1:8091/api/medico/pacientes [200 OK, 1.86kB, 23ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 200
+  Pass  success = true
+  Pass  Al menos 2 pacientes
+
+Sub-folder Ficha e historial completo de un paciente
+  GET http://127.0.0.1:8091/api/medico/pacientes/3 [200 OK, 2.11kB, 19ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 200
+  Pass  success = true
+  Pass  Ficha con alergias
+  Pass  Historial completo
+
+Sub-folder A├▒adir entrada al historial
+  POST http://127.0.0.1:8091/api/medico/pacientes/3/historial [201 Created, 748B, 24ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 201
+  Pass  success = true
+  Pass  Entrada creada para el paciente
+
+Sub-folder A├▒adir entrada inv├ílida (422)
+  POST http://127.0.0.1:8091/api/medico/pacientes/3/historial [422 Unprocessable Content, 489B, 17ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 422
+  Pass  success = false
+  Pass  Errores de validaci├│n
+
+Sub-folder Modificar alergias del paciente
+  PATCH http://127.0.0.1:8091/api/medico/pacientes/3/alergias [200 OK, 383B, 20ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 200
+  Pass  success = true
+  Pass  Alergias guardadas
+
+Sub-folder Paciente inexistente (404)
+  GET http://127.0.0.1:8091/api/medico/pacientes/9999 [404 Not Found, 292B, 16ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 404
+  Pass  success = false
+  Pass  Mensaje
+
+Sub-folder Un paciente intenta entrar en gesti├│n m├®dica (403)
+  GET http://127.0.0.1:8091/api/medico/pacientes/3 [403 Forbidden, 337B, 20ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 403
+  Pass  success = false
+  Pass  Indica el rol actual
+
+Sub-folder Un paciente intenta modificar alergias (403)
+  PATCH http://127.0.0.1:8091/api/medico/pacientes/3/alergias [403 Forbidden, 337B, 16ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 403
+  Pass  success = false
+
+Sub-folder El paciente ve la nueva entrada y las alergias
+  GET http://127.0.0.1:8091/api/paciente/datos [200 OK, 2.45kB, 19ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 200
+  Pass  success = true
+  Pass  Nueva entrada visible
+  Pass  Alergias nuevas
+
+Folder 4. Errores y logout
+Sub-folder Ruta inexistente (404 JSON)
+  GET http://127.0.0.1:8091/api/no-existe [404 Not Found, 288B, 17ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 404
+  Pass  success = false
+
+Sub-folder Logout (revocar token)
+  POST http://127.0.0.1:8091/api/logout [200 OK, 297B, 21ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 200
+  Pass  success = true
+  Pass  Mensaje
+
+Sub-folder Token revocado (401)
+  GET http://127.0.0.1:8091/api/paciente/datos [401 Unauthorized, 319B, 15ms]
+  Pass  Estructura unificada {success, message, data}
+  Pass  C├│digo 401
+  Pass  success = false
+
+--------------------------------------------------------------------
+|                         |           executed |            failed |
+--------------------------+--------------------+--------------------
+|              iterations |                  1 |                 0 |
+--------------------------+--------------------+--------------------
+|                requests |                 26 |                 0 |
+--------------------------+--------------------+--------------------
+|            test-scripts |                 52 |                 0 |
+--------------------------+--------------------+--------------------
+|      prerequest-scripts |                  0 |                 0 |
+--------------------------+--------------------+--------------------
+|              assertions |                105 |                 0 |
+--------------------------------------------------------------------
+| total run duration: 3.9s                                         |
+--------------------------------------------------------------------
+| total data received: 14.83kB (approx)                            |
+--------------------------------------------------------------------
+| average response time: 65ms [min: 15ms, max: 622ms, s.d.: 125ms] |
+--------------------------------------------------------------------
